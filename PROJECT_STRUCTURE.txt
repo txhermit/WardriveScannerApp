@@ -1,0 +1,101 @@
+WARDRIVE SCANNER - PROJECT STRUCTURE
+====================================
+
+WardriveScanner/
+├── build.gradle.kts                          # Project-level build config
+├── settings.gradle.kts                       # Project settings
+├── gradle.properties                         # Gradle properties
+├── gradle/wrapper/gradle-wrapper.properties  # Gradle wrapper config
+│
+├── app/
+│   ├── build.gradle.kts                      # App-level build config (dependencies)
+│   ├── proguard-rules.pro                    # ProGuard rules (empty)
+│   │
+│   └── src/main/
+│       ├── AndroidManifest.xml               # App manifest (permissions, services, providers)
+│       │
+│       ├── java/com/wardrive/scanner/
+│       │   ├── WardriveApp.kt               # Application class
+│       │   ├── MainActivity.kt              # Main UI (start/stop, export, table)
+│       │   ├── ScanAdapter.kt               # RecyclerView adapter for scan results
+│       │   ├── SettingsActivity.kt          # Settings screen (placeholder)
+│       │   ├── data/
+│       │   │   ├── WifiScan.kt             # Room entity (database table schema)
+│       │   │   ├── ScanDao.kt              # Room DAO (database queries)
+│       │   │   └── AppDatabase.kt          # Room database singleton
+│       │   ├── service/
+│       │   │   └── ScanService.kt          # Foreground service (WiFi scan loop + GPS)
+│       │   └── export/
+│       │       └── ExportManager.kt         # Export to CSV/JSON/KML/WiGLE/Markdown
+│       │
+│       └── res/
+│           ├── layout/
+│           │   ├── activity_main.xml        # Main screen layout
+│           │   ├── item_scan.xml            # Single row in the results table
+│           │   └── activity_settings.xml    # Settings screen layout
+│           ├── menu/
+│           │   └── main_menu.xml            # Toolbar menu (Settings button)
+│           ├── values/
+│           │   ├── strings.xml              # All text strings
+│           │   ├── colors.xml               # Color definitions
+│           │   ├── themes.xml               # App theme (dark, no action bar)
+│           │   └── dimens.xml               # Spacing/sizing values
+│           └── xml/
+│               └── file_paths.xml           # FileProvider paths for exports
+
+KEY FILES AND WHAT THEY DO:
+===========================
+
+1. AndroidManifest.xml
+   - Declares all permissions (WiFi, Location, Foreground Service)
+   - Registers ScanService as a foreground service
+   - Registers FileProvider for sharing export files
+
+2. ScanService.kt
+   - Runs as a foreground service (required for background scanning on Android 8+)
+   - Loops: triggers WiFi scan → reads results → stores in SQLite
+   - Gets GPS location from FusedLocationProvider
+   - Updates existing entries (increment counter, update last seen, best RSSI)
+   - Shows persistent notification while running
+
+3. WifiScan.kt + ScanDao.kt + AppDatabase.kt
+   - SQLite database with Room wrapper
+   - One table: scans (BSSID primary key, SSID, channel, security, RSSI, GPS, timestamps)
+   - Live-updating queries via Kotlin Flow
+
+4. MainActivity.kt
+   - Start/Stop scanning button
+   - Export button → shows format picker dialog → shares file
+   - Clear DB button → confirmation dialog → wipes data
+   - RecyclerView showing all discovered networks
+   - One-time first-launch dialog explaining WiFi scan throttling
+
+5. ExportManager.kt
+   - CSV: Simple comma-separated with headers
+   - JSON: Structured array of network objects
+   - KML: Google Earth placemarks, color-coded by security
+   - WiGLE CSV: Matches WiGLE upload format exactly
+   - Markdown: Human-readable table
+
+6. ScanAdapter.kt
+   - Binds WifiScan objects to RecyclerView rows
+   - Color-codes security: OPEN=red, WEP=orange, WPA/WPA2/WPA3=green
+
+BUILDING THE PROJECT:
+=====================
+
+1. Open in Android Studio
+2. Let Gradle sync
+3. Generate app icons: File → New → Image Asset → Launcher Icons
+4. Build → Make Project (Ctrl+F9)
+5. Run on device (USB debugging required)
+
+IMPORTANT NOTES:
+================
+
+- Android 10+ throttles WiFi scans to ~4 per 2 minutes by default
+- Disable throttling: Settings → About Phone → tap Build Number 7x →
+  Settings → System → Developer Options → Wi-Fi scan throttling OFF
+- Location permission is REQUIRED for WiFi scanning (Android 6+)
+- WiFi must be enabled for scans to work
+- The app does NOT need internet access
