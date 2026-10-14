@@ -49,7 +49,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         db = AppDatabase.getInstance(this)
-        exportManager = ExportManager(this)
+        exportManager = ExportManager()
 
         setupRecyclerView()
         setupButtons()
@@ -70,17 +70,6 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnExport.setOnClickListener {
             showExportDialog()
-        }
-
-        binding.btnClear.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Clear Database")
-                .setMessage("Delete all scan data?")
-                .setPositiveButton("Clear") { _, _ ->
-                    lifecycleScope.launch { db.scanDao().clearAll() }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
         }
     }
 
@@ -167,8 +156,8 @@ class MainActivity : AppCompatActivity() {
             return
         }
         lifecycleScope.launch {
-            val uri = exportManager.export(currentScans, format)
-            uri?.let { exportManager.shareFile(it) }
+            val file = exportManager.export(currentScans, format)
+            Toast.makeText(this@MainActivity, "Saved to Downloads/WardriveScanner/${file.name}", Toast.LENGTH_LONG).show()
         }
     }
 

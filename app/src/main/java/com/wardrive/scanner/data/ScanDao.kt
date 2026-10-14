@@ -5,16 +5,16 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ScanDao {
-    @Query("SELECT * FROM scans ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans ORDER BY firstSeen DESC")
     fun getAll(): Flow<List<WifiScan>>
 
-    @Query("SELECT * FROM scans WHERE security = :security ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans WHERE security = :security ORDER BY firstSeen DESC")
     fun getBySecurity(security: String): Flow<List<WifiScan>>
 
-    @Query("SELECT * FROM scans WHERE ssid LIKE '%' || :query || '%' OR bssid LIKE '%' || :query || '%' OR security LIKE '%' || :query || '%' ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans WHERE ssid LIKE '%' || :query || '%' OR bssid LIKE '%' || :query || '%' OR security LIKE '%' || :query || '%' ORDER BY firstSeen DESC")
     fun search(query: String): Flow<List<WifiScan>>
 
-    @Query("SELECT * FROM scans WHERE channel = :channel ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans WHERE channel = :channel ORDER BY firstSeen DESC")
     fun getByChannel(channel: Int): Flow<List<WifiScan>>
 
     @Query("SELECT COUNT(*) FROM scans")
@@ -35,9 +35,9 @@ interface ScanDao {
     @Query("DELETE FROM scans")
     suspend fun clearAll()
 
-    @Query("SELECT * FROM scans ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans ORDER BY firstSeen DESC")
     suspend fun getAllSync(): List<WifiScan>
 
-    @Query("SELECT * FROM scans WHERE security = :security ORDER BY lastSeen DESC")
+    @Query("SELECT * FROM scans WHERE security = :security ORDER BY firstSeen DESC")
     suspend fun getBySecuritySync(security: String): List<WifiScan>
 }

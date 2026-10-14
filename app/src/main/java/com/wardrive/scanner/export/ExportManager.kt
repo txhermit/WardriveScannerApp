@@ -1,9 +1,5 @@
 package com.wardrive.scanner.export
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import androidx.core.content.FileProvider
 import com.wardrive.scanner.data.WifiScan
 import org.json.JSONArray
 import org.json.JSONObject
@@ -11,7 +7,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
-class ExportManager(private val context: Context) {
+class ExportManager {
 
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
@@ -22,7 +18,7 @@ class ExportManager(private val context: Context) {
         CSV, JSON, KML, WIGLE_CSV, MARKDOWN
     }
 
-    fun export(scans: List<WifiScan>, format: ExportFormat): Uri? {
+    fun export(scans: List<WifiScan>, format: ExportFormat): File {
         val timestamp = System.currentTimeMillis()
         val filename = when (format) {
             ExportFormat.CSV -> "wardrive_${fileDateFormat.format(Date(timestamp))}.csv"
@@ -32,7 +28,7 @@ class ExportManager(private val context: Context) {
             ExportFormat.MARKDOWN -> "wardrive_${fileDateFormat.format(Date(timestamp))}.md"
         }
 
-        val dir = File(context.getExternalFilesDir(null), "exports").apply { mkdirs() }
+        val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "WardriveScanner").apply { mkdirs() }
         val file = File(dir, filename)
 
         file.writeText(when (format) {
@@ -43,15 +39,15 @@ class ExportManager(private val context: Context) {
             ExportFormat.MARKDOWN -> toMarkdown(scans)
         })
 
-        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        return file
     }
 
     private fun toCsv(scans: List<WifiScan>): String {
         val sb = StringBuilder()
         sb.appendLine("BSSID,SSID,Channel,Frequency,Security,RSSI,Latitude,Longitude,Altitude,Accuracy,FirstSeen,LastSeen,TimesSeen")
         scans.forEach {
-            val ssidEscaped = it.ssid.replace(""", """")
-            sb.appendLine("${it.bssid},"$ssidEscaped",${it.channel},${it.frequency},${it.security},${it.signalLevel},${it.latitude ?: ""},${it.longitude ?: ""},${it.altitude ?: ""},${it.accuracy ?: ""},${dateFormat.format(Date(it.firstSeen))},${dateFormat.format(Date(it.lastSeen))},${it.timesSeen}")
+            val ssidEscaped = it.ssid.replace("\"", "\"\"")
+            sb.appendLine("${it.bssid},\"$ssidEscaped\",${it.channel},${it.frequency},${it.security},${it.signalLevel},${it.latitude ?: ""},${it.longitude ?: ""},${it.altitude ?: ""},${it.accuracy ?: ""},${dateFormat.format(Date(it.firstSeen))},${dateFormat.format(Date(it.lastSeen))},${it.timesSeen}")
         }
         return sb.toString()
     }
@@ -83,8 +79,8 @@ class ExportManager(private val context: Context) {
 
     private fun toKml(scans: List<WifiScan>): String {
         val sb = StringBuilder()
-        sb.appendLine("<?xml version="1.0" encoding="UTF-8"?>")
-        sb.appendLine("<kml xmlns="http://www.opengis.net/kml/2.2">")
+        sb.appendLine("<?xml version=\"1.0\" encoding=\"UTF-8\"?>")
+        sb.appendLine("<kml xmlns=\"http://www.opengis.net/kml/2.2\">")
         sb.appendLine("<Document>")
         sb.appendLine("  <name>Wardrive Scan Results</name>")
 
@@ -147,14 +143,5 @@ class ExportManager(private val context: Context) {
             sb.appendLine("| ${it.ssid} | ${it.bssid} | ${it.channel} | ${it.security} | ${it.signalLevel} | $lat | $lon | ${it.timesSeen} |")
         }
         return sb.toString()
-    }
-
-    fun shareFile(uri: Uri) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "*/*"
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-        context.startActivity(Intent.createChooser(intent, "Share Export"))
     }
 }
