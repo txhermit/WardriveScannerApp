@@ -71,6 +71,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnExport.setOnClickListener {
             showExportDialog()
         }
+
+        binding.btnSettings.setOnClickListener {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
     }
 
     private fun observeData() {
