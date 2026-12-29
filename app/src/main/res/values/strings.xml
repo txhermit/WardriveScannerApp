@@ -13,4 +13,5 @@
     <string name="no_results">No networks discovered yet</string>
     <string name="permission_required">Location permission required for WiFi scanning</string>
     <string name="wifi_disabled">WiFi must be enabled to scan</string>
+    <string name="resume_live">▲ %1$d new — resume live</string>
 </resources>

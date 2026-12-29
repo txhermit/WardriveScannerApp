@@ -12,8 +12,8 @@ android {
         applicationId = "com.wardrive.scanner"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
     }
 
     buildTypes {
@@ -50,4 +50,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("com.google.android.gms:play-services-location:21.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+
+    testImplementation("junit:junit:4.13.2")
 }

@@ -7,16 +7,18 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
-    <!-- Location (required for WiFi scans on Android 6+) -->
+    <!-- Location (required for WiFi scans on Android 6+).
+         ACCESS_BACKGROUND_LOCATION intentionally not declared: a
+         user-started location foreground service does not need it. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <!-- Foreground service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-    <!-- Storage for exports -->
+    <!-- Storage for exports on API 28 and below (MediaStore above that) -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
@@ -45,6 +47,7 @@
 
         <activity
             android:name=".SettingsActivity"
+            android:exported="false"
             android:label="Settings"
             android:parentActivityName=".MainActivity" />
 

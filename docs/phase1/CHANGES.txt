@@ -1,0 +1,78 @@
+Phase 1 changes by file (base HEAD fb5d79f)
+
+NEW util/WifiSecurity.kt
+  normalizeBssid(), RSN-aware parseSecurity() (SAE/OWE/EAP/DPP/WAPI aware),
+  corrected frequencyToChannel() (6 GHz off-by-one fixed, 5935 -> ch 2).
+  Pure Kotlin, unit-tested.
+
+NEW test WifiSecurityTest.kt
+  Security classification, channel conversion, BSSID normalization vectors,
+  including the exact cases v1 got wrong.
+
+service/ScanService.kt (rewrite)
+  - BSSID normalized at ingestion (dedup bug root cause)
+  - Batch upsert via DAO transaction; notification new-count is honest
+  - Single schedule job + 20 s watchdog; no overlapping retries
+  - Throttle-aware pacing via isScanThrottleEnabled() (API 30+):
+    3 s cadence off, 30 s on; exponential backoff on startScan() failure
+  - GPS rolling buffer (60 fixes), lastLocation seed gated at 120 s,
+    per-AP interpolation on ScanResult.timestamp, fixes older than 10 s
+    never assigned (position null instead of fabricated)
+  - Location updates 1 s desired / 500 ms min, no wait-for-accurate
+  - FGS type=location on API 29+, notification Stop action,
+    START_NOT_STICKY, null-intent restart stops instead of pretending,
+    onDestroy removes location updates and unregisters receiver
+  - Same-BSSID duplicates within one batch collapsed to strongest sighting
+
+data/WifiScan.kt
+  + lastRssi (RSSI of most recent located sighting)
+
+data/ScanDao.kt (interface -> abstract class)
+  + @Transaction upsertBatch() returning genuine new-AP count
+  updateExisting refreshes ssid/frequency/channel/capabilities/security,
+  increments timesSeen, bestRssi = MAX, lastRssi paired with stored
+  position (GPS-less sightings don't break position/RSSI coherence)
+  insert returns rowId (-1 = ignored duplicate)
+
+data/AppDatabase.kt
+  Version 2 + MIGRATION_1_2: adds lastRssi (seeded from signalLevel),
+  reclassifies security from stored capabilities, recomputes channel
+  from frequency. Existing data is repaired in place.
+
+export/ExportManager.kt (rewrite)
+  MediaStore Download/WardriveScanner on API 29+, legacy path below;
+  CSV quoting; WiGLE skips no-GPS rows, exports lastSeen + lastRssi +
+  position as one coherent sighting; KML XML escaping + OWE color;
+  JSON/Markdown include lastRssi; must be called off the main thread.
+
+MainActivity.kt (rewrite)
+  Follow-live viewport (pin newest, pause on scroll-away, "N new"
+  resume button, auto-resume at top); permission grant auto-resumes
+  pending Start; coarse-only gets a precise-location toast; Wi-Fi-off
+  no longer starts the service anyway and auto-resumes on return;
+  startForegroundService; POST_NOTIFICATIONS request; export on IO
+  dispatcher with error toast. Export dialog is multi-choice (selection
+  remembered, defaults CSV + WiGLE CSV + KML) with Export and
+  Export & Clear actions; Export & Clear stops scanning, snapshots from
+  the DB, writes every selected format, and clears only if all writes
+  succeeded.
+
+ScanAdapter.kt
+  Shows lastRssi instead of first-observation RSSI; OWE colored as
+  warning; empty SSID shown as <hidden>.
+
+SettingsActivity.kt
+  Clear DB stops the scan service first.
+
+AndroidManifest.xml
+  + POST_NOTIFICATIONS; - ACCESS_BACKGROUND_LOCATION (not required for
+  user-started location FGS); SettingsActivity exported=false.
+
+res/layout/activity_main.xml
+  + btnResumeLive overlay button.
+
+res/values/strings.xml
+  + resume_live format string.
+
+app/build.gradle.kts
+  versionCode 2, versionName 1.1, junit testImplementation.

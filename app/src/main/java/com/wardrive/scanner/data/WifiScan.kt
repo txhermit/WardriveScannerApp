@@ -5,14 +5,17 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "scans")
 data class WifiScan(
+    /** Canonical uppercase BSSID. Always normalize at ingestion. */
     @PrimaryKey
     val bssid: String,
     val ssid: String,
     val frequency: Int,
     val channel: Int,
     val capabilities: String,
-    val security: String,           // Simplified: OPEN, WEP, WPA, WPA2, WPA3, ENTERPRISE
-    val signalLevel: Int,           // dBm
+    /** OPEN, OWE, WEP, WPA, WPA2, WPA3, WPA2/WPA3, ENTERPRISE, DPP, WAPI, UNKNOWN */
+    val security: String,
+    /** RSSI (dBm) at first observation. Kept for compatibility. */
+    val signalLevel: Int,
     val latitude: Double?,
     val longitude: Double?,
     val altitude: Double?,
@@ -20,5 +23,11 @@ data class WifiScan(
     val firstSeen: Long,            // epoch millis
     val lastSeen: Long,             // epoch millis
     val timesSeen: Int = 1,
-    val bestRssi: Int = signalLevel
+    val bestRssi: Int = signalLevel,
+    /**
+     * RSSI (dBm) at the most recent observation. latitude/longitude/accuracy
+     * always describe that same most-recent observation, so
+     * lastSeen + lastRssi + lat/lon form one coherent sighting for export.
+     */
+    val lastRssi: Int = signalLevel
 )

@@ -1,0 +1,94 @@
+WardriveScannerApp Phase 1 bundle
+Base: txhermit/WardriveScannerApp HEAD fb5d79f (Oct 14, 2026)
+Prepared: 2026-12-29. Nothing has been pushed anywhere.
+
+WHY THIS EXISTS
+The local Studio project (with the unpushed GPS fix, corrected
+ExportManager, generated wrapper, placeholder icons) was on the Dell/Kali
+laptop that died. This bundle reconstructs those fixes and adds the Phase 1
+data-integrity and UX fixes identified in the Dec 29 review.
+
+BEFORE YOU INSTALL ANYTHING
+1. John's workflow is export-and-clear after every run, so the DB is
+   per-run scratch, not retention. If a run is sitting unexported, export
+   it first: if the installed build was signed with a keystore from the
+   dead Dell, the new build will not install over it, and uninstalling
+   wipes wardrive.db. Exports in Downloads/WardriveScanner survive.
+2. If the Dell's drive is recoverable (screen ribbon death = drive is
+   probably fine), pulling it gets the original project back. Not a
+   blocker; this bundle does not depend on it.
+
+SETUP (new machine)
+1. Install Android Studio. Use JDK 17 for Gradle (JDK 25 broke Gradle 8.2
+   last time). Install SDK platform 34.
+2. Clone https://github.com/txhermit/WardriveScannerApp
+3. Copy every file in this bundle over the clone, preserving paths.
+   New file: app/src/main/java/com/wardrive/scanner/util/WifiSecurity.kt
+   New test: app/src/test/java/com/wardrive/scanner/WifiSecurityTest.kt
+4. The repo has no Gradle wrapper scripts/JAR (they were generated locally
+   and lost). In Studio: File > Sync Project, or run
+   "gradle wrapper" once if you have a system Gradle. Studio can also
+   generate it via the Gradle tool window.
+5. Launcher icon: repo has res/drawable/ic_launcher.xml; if the build
+   complains about missing mipmap icons, use the placeholder adaptive
+   icon trick from last time (Image Asset wizard, any foreground).
+6. Build: ./gradlew assembleDebug   (or Run in Studio)
+7. Unit tests: ./gradlew testDebugUnitTest
+
+WHAT CHANGED (see CHANGES.txt for detail)
+- BSSID dedup bug fixed (normalize at ingestion, batch upsert, honest count)
+- Security classification: WPA3/OWE/enterprise no longer labeled OPEN;
+  existing DB rows reclassified from stored capabilities in migration 1->2
+- 6 GHz channel numbers corrected (were off by one)
+- GPS: lastLocation seed with staleness gate, rolling fix buffer,
+  per-AP interpolation against ScanResult.timestamp, no stale-fix positions
+- Scan scheduler: single outstanding job, watchdog, throttle-aware pacing
+  (3 s cadence throttling-off, ~30 s throttling-on, backoff on failure)
+- Viewport follow-live mode with pause-on-scroll and "N new" resume button
+- Export: MediaStore to Download/WardriveScanner, CSV quoting, WiGLE skips
+  no-GPS rows and exports a coherent lastSeen/lastRssi/position sighting
+- Permissions: fine-location gate with auto-resume after grant or after
+  turning Wi-Fi on; POST_NOTIFICATIONS requested; background location
+  permission dropped (not needed for a user-started location FGS)
+- Clear DB stops the scanner first; notification has a Stop action;
+  service cleans up location updates on destroy
+- DB v2 migration adds lastRssi; version bumped to 1.1 (versionCode 2)
+
+TEST CHECKLIST (Pixel, physical device)
+[ ] Fresh install launches, first-launch dialog shows
+[ ] Grant precise location -> scanning starts without a second tap
+[ ] Deny / coarse-only -> clear toast, no crash, no phantom scanning state
+[ ] Wi-Fi off -> Start opens Wi-Fi settings; turn Wi-Fi on, return,
+    scanning starts by itself
+[ ] Throttling OFF (Developer Options): new networks stream in, list
+    stays pinned to newest while at the top
+[ ] Scroll down mid-scan: list stops moving, "N new" button appears;
+    tap it (or scroll to top) and following resumes
+[ ] Same AP seen across multiple scans: TimesSeen increments,
+    notification "New" count only counts genuinely new APs
+[ ] WPA3 / 6 GHz networks show WPA3 (or WPA2/WPA3), not OPEN;
+    6135 MHz shows CH:37
+[ ] Existing database (if install-over worked): old rows reclassified,
+    counts preserved
+[ ] Screen off for 10+ minutes driving: scanning continues, coordinates
+    present, no giant stale-position jumps
+[ ] Throttling ON: scans pace at ~30 s, notification says "throttled",
+    no retry storm in logcat
+[ ] Export dialog: multiple formats selectable (defaults CSV + WiGLE +
+    KML), selection remembered next time, buttons disabled at zero
+[ ] Export & Clear: scanning stops, all selected files land in
+    Download/WardriveScanner, database empties only after writes succeed
+[ ] Export CSV/JSON/KML/WiGLE/Markdown: SSIDs with commas don't break
+    columns, WiGLE file has no 0.0,0.0 rows
+[ ] Clear DB while scanning: scanner stops, table stays empty
+[ ] Stop from notification action works
+
+KNOWN LIMITS (Phase 2 territory, not in this bundle)
+- Still one row per BSSID: no sessions/observations/track tables, so no
+  route reconstruction or trilateration yet
+- UI still receives the full table Flow per scan batch (fine at this scale)
+- No boot receiver / unattended start, by design
+- Not compiled here: no JDK/Android SDK in the prep environment. Logic
+  (security parser, channel math) was verified against test vectors and
+  your Oct 7 export; first Studio build is the real compiler check.
+  Paste any build errors back and they get fixed.

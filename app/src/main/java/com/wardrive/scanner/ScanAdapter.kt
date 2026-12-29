@@ -22,31 +22,40 @@ class ScanAdapter : ListAdapter<WifiScan, ScanAdapter.ViewHolder>(DiffCallback()
         holder.bind(getItem(position))
     }
 
-    class ViewHolder(private val binding: ItemScanBinding) : RecyclerView.ViewHolder(binding.root) {
+    class ViewHolder(private val binding: ItemScanBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
         fun bind(scan: WifiScan) {
-            binding.tvSsid.text = scan.ssid
+            binding.tvSsid.text = scan.ssid.ifEmpty { "<hidden>" }
             binding.tvBssid.text = scan.bssid
             binding.tvChannel.text = "CH:${scan.channel}"
             binding.tvSecurity.text = scan.security
-            binding.tvRssi.text = "${scan.signalLevel} dBm"
-            binding.tvLocation.text = when {
-                scan.latitude != null && scan.longitude != null ->
+            // Most recent RSSI, not the first-observation value.
+            binding.tvRssi.text = "${scan.lastRssi} dBm"
+            binding.tvLocation.text =
+                if (scan.latitude != null && scan.longitude != null) {
                     "%.5f, %.5f".format(scan.latitude, scan.longitude)
-                else -> "No GPS"
-            }
+                } else {
+                    "No GPS"
+                }
             binding.tvSeen.text = "${scan.timesSeen}x"
 
             val colorRes = when (scan.security) {
                 "OPEN" -> R.color.open_network
-                "WEP" -> R.color.wep_network
+                // Encrypted but unauthenticated / obsolete: warn, don't celebrate.
+                "WEP", "OWE" -> R.color.wep_network
                 else -> R.color.secure_network
             }
-            binding.tvSecurity.setTextColor(ContextCompat.getColor(binding.root.context, colorRes))
+            binding.tvSecurity.setTextColor(
+                ContextCompat.getColor(binding.root.context, colorRes)
+            )
         }
     }
 
     class DiffCallback : DiffUtil.ItemCallback<WifiScan>() {
-        override fun areItemsTheSame(old: WifiScan, new: WifiScan) = old.bssid == new.bssid
+        override fun areItemsTheSame(old: WifiScan, new: WifiScan) =
+            old.bssid == new.bssid
+
         override fun areContentsTheSame(old: WifiScan, new: WifiScan) = old == new
     }
 }
